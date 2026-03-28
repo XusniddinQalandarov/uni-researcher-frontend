@@ -17,7 +17,7 @@ export default function PipelinePage() {
   const router = useRouter();
 
   const { data: conversations = [], isLoading } = useQuery<ConversationSummary[]>({
-    queryKey: ["inbox-conversations", workspaceId],
+    queryKey: ["pipeline-conversations", workspaceId],
     queryFn: () => listConversations(workspaceId!),
     enabled: !!workspaceId,
   });
@@ -25,7 +25,8 @@ export default function PipelinePage() {
   const handleStageChange = async (convId: string, newStage: string) => {
     try {
       await updateConversation(workspaceId!, convId, { stage: newStage });
-      queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId] });
+      await queryClient.invalidateQueries({ queryKey: ["pipeline-conversations", workspaceId] });
+      await queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId] });
     } catch {
       toast.error("Failed to update stage");
     }

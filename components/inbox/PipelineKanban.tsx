@@ -1,7 +1,7 @@
 // components/inbox/PipelineKanban.tsx
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -11,6 +11,7 @@ import {
   useSensor,
   useSensors,
   closestCenter,
+  useDroppable,
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { PipelineCard } from "./PipelineCard";
@@ -29,6 +30,36 @@ interface PipelineKanbanProps {
   conversations: ConversationSummary[];
   onStageChange: (convId: string, newStage: string) => Promise<void>;
   onCardClick?: (convId: string) => void;
+}
+
+function DroppableColumn({
+  stage,
+  count,
+  children,
+}: {
+  stage: { id: string; label: string; color: string };
+  count: number;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef } = useDroppable({ id: stage.id });
+  return (
+    <div
+      className={cn(
+        "flex w-64 shrink-0 flex-col rounded-xl border-2 p-3",
+        stage.color
+      )}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-neutral-700">{stage.label}</h3>
+        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-neutral-500 shadow-sm">
+          {count}
+        </span>
+      </div>
+      <div ref={setNodeRef} className="flex flex-col gap-2 min-h-[100px]">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function PipelineKanban({ conversations, onStageChange, onCardClick }: PipelineKanbanProps) {
@@ -78,35 +109,20 @@ export function PipelineKanban({ conversations, onStageChange, onCardClick }: Pi
         {STAGES.map((stage) => {
           const stageCards = byStage(stage.id);
           return (
-            <div
-              key={stage.id}
-              id={stage.id}
-              className={cn(
-                "flex w-64 shrink-0 flex-col rounded-xl border-2 p-3",
-                stage.color
-              )}
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-neutral-700">{stage.label}</h3>
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-neutral-500 shadow-sm">
-                  {stageCards.length}
-                </span>
-              </div>
+            <DroppableColumn key={stage.id} stage={stage} count={stageCards.length}>
               <SortableContext
                 items={stageCards.map((c) => String(c.id))}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="flex flex-col gap-2 min-h-[100px]">
-                  {stageCards.map((conv) => (
-                    <PipelineCard
-                      key={conv.id}
-                      conversation={conv}
-                      onClick={() => !isDragging && onCardClick?.(String(conv.id))}
-                    />
-                  ))}
-                </div>
+                {stageCards.map((conv) => (
+                  <PipelineCard
+                    key={conv.id}
+                    conversation={conv}
+                    onClick={() => !isDragging && onCardClick?.(String(conv.id))}
+                  />
+                ))}
               </SortableContext>
-            </div>
+            </DroppableColumn>
           );
         })}
       </div>

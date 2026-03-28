@@ -23,7 +23,7 @@ function formatRelativeTime(isoString: string | null): string {
 
 export function PipelineCard({ conversation, onClick }: PipelineCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: conversation.id,
+    id: String(conversation.id),
     data: { stage: conversation.stage },
   });
 
