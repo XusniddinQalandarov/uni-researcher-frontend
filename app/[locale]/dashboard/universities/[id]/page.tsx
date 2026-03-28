@@ -287,50 +287,78 @@ export default function UniversityProfilePage() {
         </TabsList>
 
         {/* Programs Tab */}
-        <TabsContent value="programs" className="pt-4">
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Program Name</TableHead>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Tuition (USD)</TableHead>
-                  <TableHead>Requirements</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {uni.programs?.map((prog: any) => (
-                  <TableRow key={prog.id}>
-                    <TableCell className="font-medium">
-                      <div>{prog.name_en}</div>
-                      <div className="text-xs text-neutral-500">{prog.field_of_study}</div>
-                    </TableCell>
-                    <TableCell className="capitalize">{prog.degree_level}</TableCell>
-                    <TableCell>{prog.duration_months ? `${prog.duration_months} mo` : 'N/A'}</TableCell>
-                    <TableCell>{prog.tuition_usd ? `$${prog.tuition_usd.toLocaleString()}` : 'N/A'}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {prog.admission_requirements?.min_gpa && (
-                          <Badge variant="outline">GPA: {prog.admission_requirements.min_gpa}</Badge>
-                        )}
-                        {prog.admission_requirements?.min_ielts && (
-                          <Badge variant="outline">IELTS: {prog.admission_requirements.min_ielts}</Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {(!uni.programs || uni.programs.length === 0) && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center py-6 text-neutral-500">
-                      No programs data available.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </Card>
+        <TabsContent value="programs" className="pt-4 space-y-6">
+          {(() => {
+            const programs: any[] = uni.programs || [];
+            const groups = [
+              { key: 'bachelor', label: 'Bachelor\'s Degrees', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+              { key: 'master', label: 'Master\'s Degrees', color: 'bg-purple-50 text-purple-700 border-purple-200' },
+              { key: 'phd', label: 'PhD / Doctoral', color: 'bg-green-50 text-green-700 border-green-200' },
+              { key: 'language_course', label: 'Language Courses', color: 'bg-orange-50 text-orange-700 border-orange-200' },
+            ];
+            const hasAny = groups.some(g => programs.some(p => p.degree_level === g.key));
+            if (!hasAny && programs.length === 0) return (
+              <div className="py-12 text-center text-neutral-500">No programs data available.</div>
+            );
+            // Programs with unknown degree_level fall into "Other"
+            const knownKeys = groups.map(g => g.key);
+            const other = programs.filter(p => !knownKeys.includes(p.degree_level));
+            const allGroups = [
+              ...groups,
+              ...(other.length ? [{ key: '__other__', label: 'Other Programs', color: 'bg-neutral-50 text-neutral-700 border-neutral-200' }] : []),
+            ];
+            return allGroups.map(group => {
+              const list = group.key === '__other__' ? other : programs.filter(p => p.degree_level === group.key);
+              if (!list.length) return null;
+              return (
+                <div key={group.key}>
+                  <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold mb-3 ${group.color}`}>
+                    {group.label} <span className="opacity-70">({list.length})</span>
+                  </div>
+                  <Card>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Program Name</TableHead>
+                          <TableHead>Duration</TableHead>
+                          <TableHead>Tuition (USD)</TableHead>
+                          <TableHead>Requirements</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {list.map((prog: any) => (
+                          <TableRow key={prog.id}>
+                            <TableCell className="font-medium">
+                              <div>{prog.name_en}</div>
+                              <div className="text-xs text-neutral-500">{prog.field_of_study}</div>
+                            </TableCell>
+                            <TableCell>{prog.duration_months ? `${prog.duration_months} mo` : 'N/A'}</TableCell>
+                            <TableCell>{prog.tuition_usd ? `$${Math.round(prog.tuition_usd).toLocaleString()}` : 'N/A'}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap gap-1">
+                                {prog.admission_requirements?.min_gpa && (
+                                  <Badge variant="outline">GPA: {prog.admission_requirements.min_gpa}</Badge>
+                                )}
+                                {prog.admission_requirements?.min_ielts && (
+                                  <Badge variant="outline">IELTS: {prog.admission_requirements.min_ielts}</Badge>
+                                )}
+                                {prog.admission_requirements?.min_toefl && (
+                                  <Badge variant="outline">TOEFL: {prog.admission_requirements.min_toefl}</Badge>
+                                )}
+                                {prog.admission_requirements?.application_deadline && (
+                                  <Badge variant="secondary" className="text-xs">Due: {prog.admission_requirements.application_deadline}</Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
+                </div>
+              );
+            });
+          })()}
         </TabsContent>
 
         {/* Admissions Tab */}
