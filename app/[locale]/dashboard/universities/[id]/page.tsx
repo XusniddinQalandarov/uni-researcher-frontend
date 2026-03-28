@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -8,10 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MapPin, Globe, ArrowLeft, RefreshCw, CheckCircle, AlertCircle, Clock } from 'lucide-react';
+import { MapPin, Globe, ArrowLeft, RefreshCw, CheckCircle, AlertCircle, Clock, Upload } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/lib/store';
+import { toast } from 'sonner';
 
 function SectionStatus({ status }: { status?: string }) {
   if (!status || status === 'pending') return <Clock className="h-3 w-3 text-neutral-400" />;
@@ -25,6 +27,27 @@ export default function UniversityProfilePage() {
   const { workspace } = useAuthStore();
   const { id } = useParams();
   const t = useTranslations('Common');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handlePdfUpload = async (file: File) => {
+    setUploading(true);
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      await api.post(`/universities/${id}/upload-pdf`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('PDF uploaded — enriching data in background (takes ~30s)');
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['university', id] }), 35_000);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(msg ?? 'Upload failed');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const { data: uni, isLoading } = useQuery({
     queryKey: ['university', id],
@@ -120,6 +143,30 @@ export default function UniversityProfilePage() {
                   Refresh with AI
                 </Button>
               )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handlePdfUpload(file);
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {uploading ? (
+                  <RefreshCw className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Upload className="h-3 w-3" />
+                )}
+                {uploading ? 'Processing…' : 'Upload PDF'}
+              </Button>
             </div>
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 pt-4 border-t">
