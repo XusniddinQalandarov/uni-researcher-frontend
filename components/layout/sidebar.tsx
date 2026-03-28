@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/routing';
-import { GraduationCap, Users, Settings, Database } from 'lucide-react';
+import { GraduationCap, Users, MessageSquare, Settings, Database } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
 
@@ -16,6 +16,7 @@ export function Sidebar() {
   const links = [
     { href: '/dashboard/universities', label: t('universities'), icon: GraduationCap },
     { href: '/dashboard/students', label: t('students'), icon: Users },
+    { href: '/dashboard/inbox', label: t('inbox'), icon: MessageSquare },
     { href: '/dashboard/settings', label: t('settings'), icon: Settings },
   ];
 
