@@ -38,8 +38,7 @@ export default function UniversityProfilePage() {
       await api.post(`/universities/${id}/upload-pdf`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      toast.success('PDF uploaded — enriching data in background (takes ~30s)');
-      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['university', id] }), 35_000);
+      toast.success('PDF received — extracting data, page will update automatically');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       toast.error(msg ?? 'Upload failed');
@@ -56,7 +55,8 @@ export default function UniversityProfilePage() {
       return res.data;
     },
     refetchInterval: (query) => {
-      return query.state.data?.data_source === 'pending' ? 3000 : false;
+      const src = query.state.data?.data_source;
+      return src === 'pending' || src === 'processing_pdf' ? 4000 : false;
     },
   });
 
@@ -74,6 +74,7 @@ export default function UniversityProfilePage() {
   }
 
   const isPending = uni.data_source === 'pending';
+  const isProcessingPdf = uni.data_source === 'processing_pdf';
   const adm = uni.admissions_data;
   const fin = uni.financials_data;
   const campus = uni.campus_data;
@@ -81,6 +82,21 @@ export default function UniversityProfilePage() {
 
   return (
     <div className="space-y-6">
+      {isProcessingPdf && (
+        <Card className="bg-purple-50 border-purple-200">
+          <CardHeader className="py-4">
+            <CardTitle className="text-purple-900 flex items-center gap-3 text-lg">
+              <RefreshCw className="h-5 w-5 animate-spin text-purple-600" />
+              Extracting data from uploaded PDF…
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pb-4">
+            <p className="text-sm text-purple-700">
+              Running AI extraction on the uploaded admission guidelines. This usually takes 20–60 seconds.
+            </p>
+          </CardContent>
+        </Card>
+      )}
       {isPending && (
         <Card className="bg-blue-50 border-blue-200">
           <CardHeader className="py-4">
