@@ -175,8 +175,9 @@ export default function UniversitiesPage() {
           universities={compareUniversities}
           onClose={() => setShowCompare(false)}
           onRemove={(id) => {
-            setCompareIds((prev) => prev.filter((x) => x !== id));
-            if (compareIds.length <= 1) setShowCompare(false);
+            const next = compareIds.filter((x) => x !== id);
+            setCompareIds(next);
+            if (next.length < 2) setShowCompare(false);
           }}
         />
       )}

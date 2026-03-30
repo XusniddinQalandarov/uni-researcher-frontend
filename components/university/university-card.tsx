@@ -6,6 +6,8 @@ import { MapPin, BookOpen, Sparkles, TrendingUp } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 
+const COMPLETED_AI_SOURCES = ['tavily', 'tavily+pdf', 'pdf_upload'];
+
 interface UniversityCardProps {
   university: any;
   compareMode?: boolean;
@@ -16,7 +18,6 @@ interface UniversityCardProps {
 export function UniversityCard({ university, compareMode, selected, onToggleSelect }: UniversityCardProps) {
   const { city, country } = university.location || {};
   const programCount = university.programs?.length || 0;
-  const COMPLETED_AI_SOURCES = ['tavily', 'tavily+pdf', 'pdf_upload'];
   const hasAIData = COMPLETED_AI_SOURCES.includes(university.data_source);
 
   const handleClick = (e: React.MouseEvent) => {
