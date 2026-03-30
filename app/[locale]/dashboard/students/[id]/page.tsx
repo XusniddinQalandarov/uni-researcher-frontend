@@ -42,6 +42,15 @@ export default function StudentProfilePage() {
           <p className="text-neutral-500">{student.email}</p>
         </div>
         <div className="ml-auto flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-1.5 text-[13px] print:hidden"
+            onClick={() => window.print()}
+          >
+            <FileText className="h-4 w-4" />
+            Export PDF
+          </Button>
           <Link href={`/dashboard/students/${student.id}/match`}>
             <Button className="bg-blue-600 hover:bg-blue-700">
               <Brain className="mr-2 h-4 w-4" />
