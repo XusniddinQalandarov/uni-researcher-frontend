@@ -1,6 +1,7 @@
 // app/[locale]/dashboard/analytics/page.tsx
 'use client';
 
+import { type ComponentType } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/store';
 import api from '@/lib/api';
@@ -16,7 +17,7 @@ const STAGES = [
   { id: 'enrolled', label: 'Enrolled', color: 'bg-green-500' },
 ];
 
-function StatCard({ label, value, icon: Icon, sub }: { label: string; value: string | number; icon: any; sub?: string }) {
+function StatCard({ label, value, icon: Icon, sub }: { label: string; value: string | number; icon: ComponentType<{ className?: string }>; sub?: string }) {
   return (
     <Card className="card-premium rounded-xl">
       <CardContent className="p-5">
@@ -65,9 +66,13 @@ export default function AnalyticsPage() {
   const unreadCount = conversations.filter((c) => !c.is_read).length;
   const totalUniversities = universitiesData?.total ?? 0;
 
+  const conversationsByStage = conversations.reduce<Record<string, number>>((acc, c) => {
+    if (c.stage) acc[c.stage] = (acc[c.stage] ?? 0) + 1;
+    return acc;
+  }, {});
   const stageCounts = STAGES.map((s) => ({
     ...s,
-    count: conversations.filter((c) => c.stage === s.id).length,
+    count: conversationsByStage[s.id] ?? 0,
   }));
   const maxCount = Math.max(...stageCounts.map((s) => s.count), 1);
 
