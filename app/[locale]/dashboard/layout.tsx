@@ -27,11 +27,12 @@ export default function DashboardLayout({
     return null;
   }
 
-  // Inbox needs full-height layout without padding/scroll wrapping
-  const isInbox = pathname.startsWith('/dashboard/inbox');
+  // usePathname from @/i18n/routing returns path WITHOUT locale prefix (e.g. /dashboard/...),
+  // so matching /dashboard/inbox/conversations correctly excludes the settings sub-route.
+  const isInbox = pathname.startsWith('/dashboard/inbox/conversations');
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-neutral-50">
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header />
