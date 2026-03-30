@@ -3,11 +3,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { Send } from "lucide-react";
+import { Send, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { MessageBubble } from "./MessageBubble";
 import { AiSuggestionPanel } from "./AiSuggestionPanel";
+import { MessageTemplates } from "./MessageTemplates";
 import { sendMessage, approveSuggestion, getSuggestion } from "@/lib/inboxApi";
 import type { ConversationDetail, AiSuggestion } from "@/lib/inboxApi";
 
@@ -20,6 +21,7 @@ export function ConversationThread({ conversation, workspaceId }: ConversationTh
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data: suggestion } = useQuery<AiSuggestion | null>({
@@ -91,6 +93,13 @@ export function ConversationThread({ conversation, workspaceId }: ConversationTh
         />
       )}
 
+      {showTemplates && (
+        <MessageTemplates
+          onInsert={(text) => setText(text)}
+          onClose={() => setShowTemplates(false)}
+        />
+      )}
+
       <div className="border-t bg-white p-3">
         <div className="flex gap-2">
           <textarea
@@ -102,13 +111,29 @@ export function ConversationThread({ conversation, workspaceId }: ConversationTh
                 handleSend();
               }
             }}
-            placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
-            className="flex-1 resize-none rounded-md border bg-neutral-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
             rows={2}
+            className="flex-1 resize-none rounded-lg border border-border/60 bg-neutral-50 px-3 py-2 text-[13px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-shadow"
           />
-          <Button onClick={handleSend} disabled={isSending || !text.trim()} className="self-end">
-            <Send className="h-4 w-4" />
-          </Button>
+          <div className="flex flex-col gap-1.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
+              onClick={() => setShowTemplates((v) => !v)}
+              title="Message templates"
+            >
+              <FileText className="h-4 w-4" />
+            </Button>
+            <Button
+              size="icon"
+              onClick={handleSend}
+              disabled={isSending || !text.trim()}
+              className="h-8 w-8 rounded-lg bg-primary hover:bg-primary/90"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </div>
