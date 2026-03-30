@@ -5,10 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import { MapPin, BookOpen, Sparkles, TrendingUp } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 
+const COMPLETED_AI_SOURCES = ['tavily', 'tavily+pdf', 'pdf_upload'];
+
 export function UniversityCard({ university }: { university: any }) {
   const { city, country } = university.location || {};
   const programCount = university.programs?.length || 0;
-  const COMPLETED_AI_SOURCES = ['tavily', 'tavily+pdf', 'pdf_upload'];
   const hasAIData = COMPLETED_AI_SOURCES.includes(university.data_source);
 
   return (
