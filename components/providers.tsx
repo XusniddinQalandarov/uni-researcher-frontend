@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { Toaster } from 'sonner';
 import { useState } from 'react';
+import { ThemeProvider } from '@/lib/theme';
 
 export function Providers({
   children,
@@ -28,11 +29,13 @@ export function Providers({
   );
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <QueryClientProvider client={queryClient}>
-        {children}
-        <Toaster position="top-right" richColors />
-      </QueryClientProvider>
-    </NextIntlClientProvider>
+    <ThemeProvider>
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <QueryClientProvider client={queryClient}>
+          {children}
+          <Toaster position="top-right" richColors />
+        </QueryClientProvider>
+      </NextIntlClientProvider>
+    </ThemeProvider>
   );
 }
