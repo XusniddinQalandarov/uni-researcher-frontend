@@ -4,20 +4,52 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, BookOpen, Sparkles, TrendingUp } from 'lucide-react';
 import { Link } from '@/i18n/routing';
+import { cn } from '@/lib/utils';
 
-const COMPLETED_AI_SOURCES = ['tavily', 'tavily+pdf', 'pdf_upload'];
+interface UniversityCardProps {
+  university: any;
+  compareMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
+}
 
-export function UniversityCard({ university }: { university: any }) {
+export function UniversityCard({ university, compareMode, selected, onToggleSelect }: UniversityCardProps) {
   const { city, country } = university.location || {};
   const programCount = university.programs?.length || 0;
+  const COMPLETED_AI_SOURCES = ['tavily', 'tavily+pdf', 'pdf_upload'];
   const hasAIData = COMPLETED_AI_SOURCES.includes(university.data_source);
 
+  const handleClick = (e: React.MouseEvent) => {
+    if (compareMode) {
+      e.preventDefault();
+      onToggleSelect?.(university.id);
+    }
+  };
+
   return (
-    <Link href={`/dashboard/universities/${university.id}`}>
-      <Card className="group h-full cursor-pointer card-premium rounded-xl overflow-hidden">
+    <Link href={`/dashboard/universities/${university.id}`} onClick={handleClick}>
+      <Card className={cn(
+        "group h-full cursor-pointer card-premium rounded-xl overflow-hidden relative",
+        selected && "ring-2 ring-primary border-primary"
+      )}>
         {/* Accent top bar */}
         <div className="h-[3px] bg-gradient-to-r from-primary/60 via-primary/30 to-transparent" />
-        
+
+        {compareMode && (
+          <div className="absolute top-3 right-3 z-10">
+            <div className={cn(
+              'h-5 w-5 rounded border-2 transition-colors',
+              selected ? 'border-primary bg-primary' : 'border-neutral-300 bg-white'
+            )}>
+              {selected && (
+                <svg viewBox="0 0 10 8" className="h-full w-full p-0.5 text-white" fill="none">
+                  <path d="M1 4l2.5 2.5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              )}
+            </div>
+          </div>
+        )}
+
         <CardHeader className="pb-2 pt-5 px-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -38,19 +70,14 @@ export function UniversityCard({ university }: { university: any }) {
 
         <CardContent className="px-5 pb-5 pt-1">
           <div className="space-y-2.5">
-            {/* Location */}
             <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
               <span className="truncate">{city ? `${city}, ` : ''}{country || 'Location unknown'}</span>
             </div>
-
-            {/* Programs count */}
             <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
               <span>{programCount} program{programCount !== 1 ? 's' : ''}</span>
             </div>
-
-            {/* Data source */}
             {hasAIData && (
               <div className="flex items-center gap-2 text-[13px] text-primary/70">
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -58,8 +85,6 @@ export function UniversityCard({ university }: { university: any }) {
               </div>
             )}
           </div>
-
-          {/* Stats row */}
           <div className="mt-4 pt-3.5 border-t border-border/40 flex items-center gap-3">
             {university.acceptance_rate ? (
               <div className="flex items-center gap-1.5 text-xs">
