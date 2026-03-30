@@ -1,5 +1,7 @@
 import { redirect } from '@/i18n/routing';
+import { getLocale } from 'next-intl/server';
 
-export default function InboxPage() {
-  redirect('/dashboard/inbox/conversations');
+export default async function InboxPage() {
+  const locale = await getLocale();
+  redirect({ href: '/dashboard/inbox/conversations', locale });
 }
