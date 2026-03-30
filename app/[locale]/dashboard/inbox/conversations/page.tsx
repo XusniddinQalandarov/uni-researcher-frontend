@@ -57,7 +57,7 @@ export default function InboxConversationsPage() {
     if (conv && !conv.is_read) {
       try {
         await updateConversation(workspaceId!, convId, { is_read: true });
-        queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId] });
+        queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId, selectedAccountId] });
       } catch {
         // Best-effort
       }
