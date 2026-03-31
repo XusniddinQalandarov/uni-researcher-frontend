@@ -41,6 +41,48 @@ function StatCard({ label, value, icon: Icon }: { label: string; value: string; 
   );
 }
 
+function ResearchSources({ sources }: { sources: Array<{ url: string; title: string; domain: string; fetched_at: string }> }) {
+  const [open, setOpen] = useState(false);
+  if (!sources || sources.length === 0) return null;
+
+  return (
+    <div className="pt-3 border-t border-border/30">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors w-full"
+      >
+        <Globe className="h-3.5 w-3.5" />
+        Research Sources ({sources.length})
+        <span className="text-[10px] ml-auto">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-1.5 max-h-48 overflow-y-auto pr-1">
+          {sources.map((s, i) => (
+            <a
+              key={i}
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 transition-colors group"
+            >
+              <img
+                src={`https://www.google.com/s2/favicons?domain=${s.domain}&sz=16`}
+                alt=""
+                className="h-4 w-4 shrink-0 rounded-sm"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+              />
+              <span className="text-[12px] text-foreground/80 group-hover:text-foreground truncate flex-1">
+                {s.title || s.url}
+              </span>
+              <span className="text-[11px] text-muted-foreground/60 shrink-0">{s.domain}</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function getFileIcon(mimeType: string) {
   if (mimeType.startsWith('image/')) return <ImageIcon className="h-4 w-4 text-blue-400" />;
   if (mimeType === 'application/pdf') return <FileText className="h-4 w-4 text-red-400" />;
@@ -397,6 +439,7 @@ export default function UniversityProfilePage() {
                 )}
               </div>
             )}
+            <ResearchSources sources={uni.research_sources || []} />
           </CardContent>
         </Card>
 
