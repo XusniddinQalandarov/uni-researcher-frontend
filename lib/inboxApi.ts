@@ -4,6 +4,7 @@ import api from "@/lib/api";
 export interface LinkedAccount {
   id: string;
   workspace_id: string;
+  platform: "telegram" | "instagram";
   phone_number: string;
   account_name: string | null;
   status: "active" | "expired" | "banned";
@@ -95,6 +96,13 @@ export async function verifyLink(
   return res.data as LinkedAccount;
 }
 
+export async function linkInstagram(workspaceId: string, accessToken: string) {
+  const res = await api.post(`/workspaces/${workspaceId}/inbox/accounts/link-instagram`, {
+    access_token: accessToken,
+  });
+  return res.data as LinkedAccount;
+}
+
 export async function listAccounts(workspaceId: string) {
   const res = await api.get(`/workspaces/${workspaceId}/inbox/accounts`);
   return res.data as LinkedAccount[];
@@ -148,6 +156,35 @@ export async function approveSuggestion(
   const res = await api.post(
     `/workspaces/${workspaceId}/inbox/conversations/${convId}/suggestion/approve`,
     { suggestion_id: suggestionId, ...(finalText ? { final_text: finalText } : {}) }
+  );
+  return res.data as MessageItem;
+}
+
+export async function deleteMessage(workspaceId: string, convId: string, messageId: string) {
+  const res = await api.delete(
+    `/workspaces/${workspaceId}/inbox/conversations/${convId}/messages/${messageId}`
+  );
+  return res.data;
+}
+
+export async function deleteConversation(workspaceId: string, convId: string) {
+  const res = await api.delete(`/workspaces/${workspaceId}/inbox/conversations/${convId}`);
+  return res.data;
+}
+
+export async function sendVoiceMessage(
+  workspaceId: string,
+  convId: string,
+  audioBlob: Blob,
+  durationSeconds: number
+): Promise<MessageItem> {
+  const form = new FormData();
+  form.append("audio", audioBlob, "voice.webm");
+  form.append("duration", String(durationSeconds));
+  const res = await api.post(
+    `/workspaces/${workspaceId}/inbox/conversations/${convId}/send-voice`,
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
   );
   return res.data as MessageItem;
 }

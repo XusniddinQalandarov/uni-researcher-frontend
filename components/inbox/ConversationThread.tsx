@@ -3,25 +3,37 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
-import { Send, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Send, Camera, Search, MoreHorizontal, Smile } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { MessageBubble } from "./MessageBubble";
-import { AiSuggestionPanel } from "./AiSuggestionPanel";
-import { MessageTemplates } from "./MessageTemplates";
-import { sendMessage, approveSuggestion, getSuggestion } from "@/lib/inboxApi";
-import type { ConversationDetail, AiSuggestion } from "@/lib/inboxApi";
+import { AiSuggestionBar } from "./AiSuggestionBar";
+import { VoiceRecorder } from "./VoiceRecorder";
+import {
+  sendMessage,
+  approveSuggestion,
+  getSuggestion,
+  sendVoiceMessage,
+} from "@/lib/inboxApi";
+import type { ConversationDetail, AiSuggestion, LinkedAccount } from "@/lib/inboxApi";
 
 interface ConversationThreadProps {
   conversation: ConversationDetail;
   workspaceId: string;
+  account: LinkedAccount | undefined;
+  onConversationDeleted?: () => void;
 }
 
-export function ConversationThread({ conversation, workspaceId }: ConversationThreadProps) {
+export function ConversationThread({
+  conversation,
+  workspaceId,
+  account,
+  onConversationDeleted,
+}: ConversationThreadProps) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
+  const [dismissedSuggestion, setDismissedSuggestion] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data: suggestion } = useQuery<AiSuggestion | null>({
@@ -34,16 +46,32 @@ export function ConversationThread({ conversation, workspaceId }: ConversationTh
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [conversation.messages]);
 
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["inbox-conversation", conversation.id] });
+    queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId] });
+  };
+
   const handleSend = async () => {
     if (!text.trim()) return;
     setIsSending(true);
     try {
       await sendMessage(workspaceId, conversation.id, text.trim());
       setText("");
-      queryClient.invalidateQueries({ queryKey: ["inbox-conversation", conversation.id] });
-      queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId] });
+      invalidate();
     } catch {
       toast.error("Failed to send message");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleVoiceRecorded = async (blob: Blob, duration: number) => {
+    setIsSending(true);
+    try {
+      await sendVoiceMessage(workspaceId, conversation.id, blob, duration);
+      invalidate();
+    } catch {
+      toast.error("Failed to send voice message");
     } finally {
       setIsSending(false);
     }
@@ -54,8 +82,7 @@ export function ConversationThread({ conversation, workspaceId }: ConversationTh
     try {
       await approveSuggestion(workspaceId, conversation.id, suggestionId, finalText);
       queryClient.invalidateQueries({ queryKey: ["inbox-suggestion", conversation.id] });
-      queryClient.invalidateQueries({ queryKey: ["inbox-conversation", conversation.id] });
-      queryClient.invalidateQueries({ queryKey: ["inbox-conversations", workspaceId] });
+      invalidate();
     } catch {
       toast.error("Failed to send AI suggestion");
     } finally {
@@ -63,78 +90,88 @@ export function ConversationThread({ conversation, workspaceId }: ConversationTh
     }
   };
 
+  const platform = account?.platform ?? "telegram";
+  const platformLabel = platform === "telegram" ? "Telegram" : "Instagram";
+  const PlatformIcon = platform === "telegram" ? Send : Camera;
+  const platformColor = platform === "telegram" ? "text-sky-400" : "text-pink-400";
+
+  const visibleSuggestion =
+    suggestion && suggestion.status === "pending" && suggestion.id !== dismissedSuggestion
+      ? suggestion
+      : null;
+
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b bg-white px-4 py-3">
-        <h2 className="font-semibold text-neutral-900">
-          {conversation.student_name || conversation.student_username || "Unknown Student"}
-        </h2>
-        {conversation.student_username && (
-          <p className="text-xs text-neutral-500">@{conversation.student_username}</p>
-        )}
+    <div className="flex flex-1 flex-col overflow-hidden bg-slate-900">
+      {/* Header */}
+      <div className="flex items-center gap-3 border-b border-slate-800 bg-slate-900 px-4 py-3">
+        <div className="relative shrink-0">
+          <div className="h-8 w-8 rounded-full bg-violet-700 flex items-center justify-center text-sm font-bold text-white">
+            {(conversation.student_name || conversation.student_username || "?")[0].toUpperCase()}
+          </div>
+          <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-emerald-500" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="truncate text-sm font-semibold text-slate-100">
+            {conversation.student_name || conversation.student_username || "Unknown"}
+          </p>
+          <p className={cn("flex items-center gap-1 text-[10px]", platformColor)}>
+            <PlatformIcon className="h-2.5 w-2.5" />
+            {platformLabel} · online
+          </p>
+        </div>
+        <button className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors">
+          <Search className="h-4 w-4" />
+        </button>
+        <button className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors">
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-neutral-50 p-4">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4">
         {conversation.messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+          <div className="flex h-full items-center justify-center text-sm text-slate-500">
             No messages yet.
           </div>
         ) : (
-          conversation.messages.map((msg) => <MessageBubble key={msg.id} message={msg} />)
+          conversation.messages.map((msg) => (
+            <MessageBubble key={msg.id} message={msg} />
+          ))
         )}
         <div ref={bottomRef} />
       </div>
 
-      {suggestion && suggestion.status === "pending" && (
-        <AiSuggestionPanel
-          suggestion={suggestion}
+      {/* AI Suggestion */}
+      {visibleSuggestion && (
+        <AiSuggestionBar
+          suggestion={visibleSuggestion}
           onSend={handleApproveSuggestion}
+          onEdit={(t) => setText(t)}
+          onDismiss={() => setDismissedSuggestion(visibleSuggestion.id)}
           isSending={isSending}
         />
       )}
 
-      {showTemplates && (
-        <MessageTemplates
-          onInsert={(text) => setText(text)}
-          onClose={() => setShowTemplates(false)}
+      {/* Input bar */}
+      <div className="flex items-center gap-2 border-t border-slate-800 bg-slate-900 px-3 py-2.5">
+        <button className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors">
+          <Smile className="h-4 w-4" />
+        </button>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+          placeholder="Type a message…"
+          className="flex-1 rounded-full bg-slate-800 px-4 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-blue-700 transition"
         />
-      )}
-
-      <div className="border-t bg-white p-3">
-        <div className="flex gap-2">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
-            rows={2}
-            className="flex-1 resize-none rounded-lg border border-border/60 bg-neutral-50 px-3 py-2 text-[13px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-shadow"
-          />
-          <div className="flex flex-col gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
-              onClick={() => setShowTemplates((v) => !v)}
-              title="Message templates"
-            >
-              <FileText className="h-4 w-4" />
-            </Button>
-            <Button
-              size="icon"
-              onClick={handleSend}
-              disabled={isSending || !text.trim()}
-              className="h-8 w-8 rounded-lg bg-primary hover:bg-primary/90"
-            >
-              <Send className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <VoiceRecorder onRecorded={handleVoiceRecorded} disabled={isSending} />
+        <button
+          onClick={handleSend}
+          disabled={isSending || !text.trim()}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white hover:bg-blue-600 disabled:opacity-40 transition-colors"
+        >
+          <Send className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );
