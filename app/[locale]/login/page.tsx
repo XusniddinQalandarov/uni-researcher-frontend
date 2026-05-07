@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import api from '@/lib/api';
@@ -15,14 +15,29 @@ export default function LoginPage() {
   const t = useTranslations();
   const router = useRouter();
   const setAuth = useAuthStore((state) => state.setAuth);
+  const disableAuth = process.env.NEXT_PUBLIC_DISABLE_AUTH !== 'false';
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (disableAuth) {
+      router.replace('/dashboard');
+    }
+  }, [disableAuth, router]);
+
+  if (disableAuth) {
+    return null;
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (disableAuth) {
+      router.replace('/dashboard');
+      return;
+    }
     setError('');
     setLoading(true);
 

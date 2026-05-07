@@ -28,7 +28,6 @@ export function ConversationThread({
   conversation,
   workspaceId,
   account,
-  onConversationDeleted,
 }: ConversationThreadProps) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
@@ -94,6 +93,11 @@ export function ConversationThread({
   const platformLabel = platform === "telegram" ? "Telegram" : "Instagram";
   const PlatformIcon = platform === "telegram" ? Send : Camera;
   const platformColor = platform === "telegram" ? "text-sky-400" : "text-pink-400";
+  const connectionLabel = account?.status === "active"
+    ? "connected"
+    : account
+      ? account.status
+      : "not connected";
 
   const visibleSuggestion =
     suggestion && suggestion.status === "pending" && suggestion.id !== dismissedSuggestion
@@ -116,7 +120,7 @@ export function ConversationThread({
           </p>
           <p className={cn("flex items-center gap-1 text-[10px]", platformColor)}>
             <PlatformIcon className="h-2.5 w-2.5" />
-            {platformLabel} · online
+            {platformLabel} · {connectionLabel}
           </p>
         </div>
         <button className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors">

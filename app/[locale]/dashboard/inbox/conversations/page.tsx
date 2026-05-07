@@ -5,6 +5,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Plus } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { useInboxStream } from "@/hooks/useInboxStream";
 import { PlatformTabs, type PlatformFilter } from "@/components/inbox/PlatformTabs";
 import { ConversationList } from "@/components/inbox/ConversationList";
@@ -36,19 +37,24 @@ export default function InboxConversationsPage() {
     queryKey: ["inbox-accounts", workspaceId],
     queryFn: () => listAccounts(workspaceId!),
     enabled: !!workspaceId,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
   });
 
   const { data: allConversations = [] } = useQuery<ConversationSummary[]>({
     queryKey: ["inbox-conversations", workspaceId],
     queryFn: () => listConversations(workspaceId!),
     enabled: !!workspaceId,
-    refetchInterval: false,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: true,
   });
 
   const { data: selectedConversation } = useQuery<ConversationDetail>({
     queryKey: ["inbox-conversation", selectedConvId],
     queryFn: () => getConversation(workspaceId!, selectedConvId!),
     enabled: !!workspaceId && !!selectedConvId,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: true,
   });
 
   // Build account map for platform lookups
@@ -75,6 +81,9 @@ export default function InboxConversationsPage() {
     allConversations.filter((c) => !c.is_read && accountMap[c.linked_account_id]?.platform === "instagram").length,
     [allConversations, accountMap]
   );
+
+  const telegramAccounts = accounts.filter((account) => account.platform === "telegram");
+  const hasActiveTelegramAccount = telegramAccounts.some((account) => account.status === "active");
 
   const handleSelectConversation = async (convId: string) => {
     setSelectedConvId(convId);
@@ -106,6 +115,12 @@ export default function InboxConversationsPage() {
         {/* Header */}
         <div className="flex items-center gap-2 px-3 py-3 border-b border-slate-800">
           <h1 className="flex-1 text-base font-bold text-slate-100">Inbox</h1>
+          <span className={cn(
+            "rounded-full px-2 py-1 text-[10px] font-semibold",
+            hasActiveTelegramAccount ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-500"
+          )}>
+            {hasActiveTelegramAccount ? "Telegram connected" : "Telegram not connected"}
+          </span>
           <button
             onClick={() => setSearchOpen((v) => !v)}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors"

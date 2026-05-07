@@ -30,7 +30,7 @@ export function Providers({
 
   return (
     <ThemeProvider>
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Seoul">
         <QueryClientProvider client={queryClient}>
           {children}
           <Toaster position="top-right" richColors />

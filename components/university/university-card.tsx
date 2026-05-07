@@ -40,7 +40,7 @@ export function UniversityCard({ university, compareMode, selected, onToggleSele
           <div className="absolute top-3 right-3 z-10">
             <div className={cn(
               'h-5 w-5 rounded border-2 transition-colors',
-              selected ? 'border-primary bg-primary' : 'border-neutral-300 bg-white'
+              selected ? 'border-primary bg-primary' : 'border-border bg-card'
             )}>
               {selected && (
                 <svg viewBox="0 0 10 8" className="h-full w-full p-0.5 text-white" fill="none">

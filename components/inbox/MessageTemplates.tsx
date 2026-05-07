@@ -38,10 +38,10 @@ interface MessageTemplatesProps {
 
 export function MessageTemplates({ onInsert, onClose }: MessageTemplatesProps) {
   return (
-    <div className="border-t bg-white px-3 py-2">
+    <div className="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">Quick Templates</span>
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={onClose}>
+        <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Quick Templates</span>
+        <Button variant="ghost" size="icon" className="h-5 w-5 text-neutral-500 dark:text-neutral-400" onClick={onClose}>
           <X className="h-3 w-3" />
         </Button>
       </div>
@@ -50,7 +50,7 @@ export function MessageTemplates({ onInsert, onClose }: MessageTemplatesProps) {
           <button
             key={tpl.label}
             onClick={() => { onInsert(tpl.text); onClose(); }}
-            className="text-left rounded-lg border border-border/50 px-2.5 py-2 text-[11px] font-medium text-foreground/80 hover:border-primary/40 hover:bg-primary/[0.04] hover:text-primary transition-colors"
+            className="text-left rounded-lg border border-slate-200 dark:border-slate-600 px-2.5 py-2 text-[11px] font-medium text-foreground/80 dark:text-slate-300 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
           >
             {tpl.label}
           </button>

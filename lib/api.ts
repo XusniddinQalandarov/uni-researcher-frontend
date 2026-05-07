@@ -22,9 +22,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const disableAuth = process.env.NEXT_PUBLIC_DISABLE_AUTH !== 'false';
     if (error.response?.status === 401) {
       useAuthStore.getState().logout();
-      if (typeof window !== 'undefined') {
+      if (!disableAuth && typeof window !== 'undefined') {
         window.location.href = '/login';
       }
     }

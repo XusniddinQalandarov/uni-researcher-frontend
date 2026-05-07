@@ -19,16 +19,38 @@ function formatRelativeTime(iso: string | null): string {
 
 function previewIcon(text: string | null) {
   if (!text) return null;
-  if (text.startsWith("[VOICE:")) return <Mic className="h-3 w-3 shrink-0" />;
+  const trimmed = text.trim();
+  if (!trimmed) return <Mic className="h-3 w-3 shrink-0" />;
+  try {
+    const parsed = JSON.parse(trimmed) as { type?: string };
+    if (parsed.type === "voice" || parsed.type === "audio") {
+      return <Mic className="h-3 w-3 shrink-0" />;
+    }
+  } catch {
+    // not JSON
+  }
+  if (/^\[?(?:VOICE|AUDIO|VOICE_NOTE):/i.test(trimmed) || /^(voice|audio)(?:\s+message)?$/i.test(trimmed)) {
+    return <Mic className="h-3 w-3 shrink-0" />;
+  }
   if (text.startsWith("[STICKER:")) return <Smile className="h-3 w-3 shrink-0" />;
   return null;
 }
 
 function previewText(text: string | null): string {
   if (!text) return "No messages yet";
-  if (text.startsWith("[VOICE:")) return "Voice message";
-  if (text.startsWith("[STICKER:")) return "Sticker";
-  return text;
+  const trimmed = text.trim();
+  if (!trimmed) return "Voice message";
+  try {
+    const parsed = JSON.parse(trimmed) as { type?: string };
+    if (parsed.type === "voice" || parsed.type === "audio") {
+      return "Voice message";
+    }
+  } catch {
+    // not JSON
+  }
+  if (/^\[?(?:VOICE|AUDIO|VOICE_NOTE):/i.test(trimmed) || /^(voice|audio)(?:\s+message)?$/i.test(trimmed)) return "Voice message";
+  if (trimmed.startsWith("[STICKER:")) return "Sticker";
+  return trimmed;
 }
 
 interface ConversationListProps {

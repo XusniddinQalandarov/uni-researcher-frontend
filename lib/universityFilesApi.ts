@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import { useAuthStore } from "@/lib/store";
 
 export interface UniversityDocument {
   id: string;
@@ -52,4 +53,32 @@ export async function downloadUniversityFile(
   a.download = filename;
   a.click();
   URL.revokeObjectURL(href);
+}
+
+export async function viewUniversityFile(
+  universityId: string,
+  documentId: string
+): Promise<void> {
+  const token = useAuthStore.getState().token;
+  if (!token) {
+    throw new Error("Not authenticated");
+  }
+
+  const baseURL = api.defaults.baseURL || "http://localhost:8000";
+  const endpoint = `/universities/${universityId}/files/${documentId}/view`;
+  const res = await fetch(`${baseURL}${endpoint}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`Failed to view file (${res.status})`);
+  }
+
+  const blob = await res.blob();
+  const href = URL.createObjectURL(blob);
+  window.open(href, "_blank", "noopener,noreferrer");
+  window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }

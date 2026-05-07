@@ -19,6 +19,7 @@ import {
   uploadUniversityFile,
   deleteUniversityFile,
   downloadUniversityFile,
+  viewUniversityFile,
   type UniversityDocument,
 } from '@/lib/universityFilesApi';
 
@@ -98,9 +99,11 @@ function formatBytes(bytes: number): string {
 function UniversityFilesTab({
   universityId,
   isAdmin,
+  currentUserId,
 }: {
   universityId: string;
   isAdmin: boolean;
+  currentUserId?: string;
 }) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -112,9 +115,14 @@ function UniversityFilesTab({
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => uploadUniversityFile(universityId, file),
-    onSuccess: () => {
+    onSuccess: (_doc, file) => {
       queryClient.invalidateQueries({ queryKey: ['university-files', universityId] });
-      toast.success('File uploaded successfully');
+      queryClient.invalidateQueries({ queryKey: ['university', universityId] });
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        toast.success('Guideline uploaded. PDF enrichment started.');
+      } else {
+        toast.success('File uploaded successfully');
+      }
     },
     onError: (err: unknown) => {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -133,7 +141,7 @@ function UniversityFilesTab({
 
   return (
     <div className="pt-5 animate-fade-in space-y-4">
-      {isAdmin && (
+      {
         <div className="flex justify-end">
           <input
             ref={fileInputRef}
@@ -154,16 +162,16 @@ function UniversityFilesTab({
             {uploadMutation.isPending
               ? <RefreshCw className="h-3 w-3 animate-spin" />
               : <Upload className="h-3 w-3" />}
-            {uploadMutation.isPending ? 'Uploading…' : 'Upload File'}
+            {uploadMutation.isPending ? 'Uploading…' : 'Upload Application Guideline'}
           </Button>
         </div>
-      )}
+      }
 
       {isLoading ? (
         <div className="py-16 text-center text-muted-foreground text-sm">Loading files…</div>
       ) : files.length === 0 ? (
         <div className="py-16 text-center text-muted-foreground text-sm">
-          {isAdmin ? 'No files yet. Use the Upload button to add documents.' : 'No files uploaded yet.'}
+          No application guideline files yet.
         </div>
       ) : (
         <Card className="card-premium rounded-xl overflow-hidden">
@@ -197,12 +205,28 @@ function UniversityFilesTab({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                        onClick={async () => {
+                          try {
+                            await viewUniversityFile(universityId, doc.id);
+                          } catch (err: unknown) {
+                            const message = err instanceof Error ? err.message : "Unable to open file";
+                            toast.error(message);
+                          }
+                        }}
+                        title="View Online"
+                      >
+                        <Globe className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
                         onClick={() => downloadUniversityFile(universityId, doc.id, doc.original_filename)}
                         title="Download"
                       >
                         <Download className="h-3.5 w-3.5" />
                       </Button>
-                      {isAdmin && (
+                      {(isAdmin || doc.uploaded_by === currentUserId) && (
                         <Button
                           variant="ghost"
                           size="icon"
@@ -230,28 +254,9 @@ export default function UniversityProfilePage() {
   const queryClient = useQueryClient();
   const { workspace, user } = useAuthStore();
   const isAdmin = !!(user as any)?.is_platform_admin;
+  const currentUserId = (user as any)?.id as string | undefined;
   const { id } = useParams();
   const t = useTranslations('Common');
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-
-  const handlePdfUpload = async (file: File) => {
-    setUploading(true);
-    const form = new FormData();
-    form.append('file', file);
-    try {
-      await api.post(`/universities/${id}/upload-pdf`, form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      toast.success('PDF received — extracting data, page will update automatically');
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      toast.error(msg ?? 'Upload failed');
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
 
   const { data: uni, isLoading } = useQuery({
     queryKey: ['university', id],
@@ -365,30 +370,6 @@ export default function UniversityProfilePage() {
                     Refresh with AI
                   </Button>
                 )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handlePdfUpload(file);
-                  }}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs gap-1.5 border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
-                  disabled={uploading}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {uploading ? (
-                    <RefreshCw className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Upload className="h-3 w-3" />
-                  )}
-                  {uploading ? 'Processing…' : 'Upload PDF'}
-                </Button>
               </div>
             </div>
           </CardHeader>
@@ -502,7 +483,7 @@ export default function UniversityProfilePage() {
             Scholarships
           </TabsTrigger>
           <TabsTrigger value="files" className="text-[13px] font-medium rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-1.5">
-            Files
+            Application Guidelines
           </TabsTrigger>
         </TabsList>
 
@@ -861,7 +842,7 @@ export default function UniversityProfilePage() {
 
         {/* Files Tab */}
         <TabsContent value="files">
-          <UniversityFilesTab universityId={id as string} isAdmin={isAdmin} />
+          <UniversityFilesTab universityId={id as string} isAdmin={isAdmin} currentUserId={currentUserId} />
         </TabsContent>
       </Tabs>
     </div>

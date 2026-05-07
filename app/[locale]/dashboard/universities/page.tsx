@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import api from '@/lib/api';
@@ -17,18 +17,29 @@ import { useRouter } from '@/i18n/routing';
 export default function UniversitiesPage() {
   const t = useTranslations('Common');
   const [searchTerm, setSearchTerm] = useState('');
-  const [academicYear, setAcademicYear] = useState('2025-2026');
+  const [academicYear, setAcademicYear] = useState('all');
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(searchTerm, 500);
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareMode, setCompareMode] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
 
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, academicYear]);
+
   const { data, isLoading } = useQuery({
-    queryKey: ['universities', debouncedSearch, academicYear],
+    queryKey: ['universities', debouncedSearch, academicYear, page],
     queryFn: async () => {
+      const params: Record<string, string | number | undefined> = {
+        q: debouncedSearch || undefined,
+        academic_year: academicYear === 'all' ? undefined : academicYear,
+        page,
+        limit: 20,
+      };
       const res = await api.get('/universities', {
-        params: { q: debouncedSearch, academic_year: academicYear, limit: 20 }
+        params,
       });
       return res.data;
     }
@@ -63,6 +74,9 @@ export default function UniversitiesPage() {
   };
 
   const allUniversities: any[] = data?.data ?? [];
+  const total = data?.total ?? 0;
+  const limit = data?.limit ?? 20;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
   const compareUniversities = allUniversities.filter((u) => compareIds.includes(u.id));
 
   return (
@@ -80,18 +94,20 @@ export default function UniversitiesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50 transition-colors group-focus-within:text-primary" />
             <Input
               placeholder={t('search')}
-              className="pl-9 w-full sm:w-[280px] h-9 text-[13px] bg-white border-border/60 shadow-sm"
+              className="pl-9 w-full sm:w-[280px] h-9 text-[13px] bg-card border-border/60 shadow-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <Select value={academicYear} onValueChange={(v) => setAcademicYear(v as string)}>
-            <SelectTrigger className="w-[140px] h-9 text-[13px] bg-white border-border/60 shadow-sm">
+            <SelectTrigger className="w-[140px] h-9 text-[13px] bg-card border-border/60 shadow-sm">
               <SelectValue placeholder="Academic Year" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="all">All Years</SelectItem>
               <SelectItem value="2024-2025">2024-2025</SelectItem>
               <SelectItem value="2025-2026">2025-2026</SelectItem>
+              <SelectItem value="2026">2026</SelectItem>
               <SelectItem value="2026-2027">2026-2027</SelectItem>
             </SelectContent>
           </Select>
@@ -115,22 +131,52 @@ export default function UniversitiesPage() {
           ))}
         </div>
       ) : allUniversities.length > 0 ? (
-        <div className="relative grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 stagger-children">
-          {allUniversities.map((uni: any) => (
-            <UniversityCard
-              key={uni.id}
-              university={uni}
-              compareMode={compareMode}
-              selected={compareIds.includes(uni.id)}
-              onToggleSelect={toggleCompareSelect}
-            />
-          ))}
+        <div className="space-y-4">
+          <div className="relative grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 stagger-children">
+            {allUniversities.map((uni: any) => (
+              <UniversityCard
+                key={uni.id}
+                university={uni}
+                compareMode={compareMode}
+                selected={compareIds.includes(uni.id)}
+                onToggleSelect={toggleCompareSelect}
+              />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between rounded-xl border border-border/50 bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                Showing page {page} of {totalPages} ({total} universities)
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-20 rounded-2xl border border-dashed border-border/60 bg-gradient-to-b from-muted/20 to-muted/40">
           <div className="relative mb-5">
             <div className="absolute inset-0 rounded-full bg-primary/10 blur-xl scale-150" />
-            <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-sm border border-border/40">
+            <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-card shadow-sm border border-border/40">
               <GraduationCap className="h-7 w-7 text-primary" />
             </div>
           </div>
@@ -151,7 +197,7 @@ export default function UniversitiesPage() {
 
       {/* Compare sticky bar */}
       {compareMode && compareIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-border/60 bg-white px-5 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.12)] z-40">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-5 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] z-40">
           <span className="text-sm font-medium text-foreground">
             {compareIds.length} / 3 selected
           </span>

@@ -22,18 +22,56 @@ function formatTime(iso: string) {
 //   [VOICE:dur=12,url=...] → voice playback with audio URL
 //   anything else           → text bubble
 
+function parseVoicePayload(raw: string): { duration: number; url: string | null } | null {
+  const text = raw.trim();
+  if (!text) return { duration: 0, url: null };
+
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (parsed && typeof parsed === "object") {
+      const payload = parsed as { type?: string; duration?: unknown; url?: unknown; audio_url?: unknown };
+      if (payload.type === "voice" || payload.type === "audio") {
+        return {
+          duration: typeof payload.duration === "number" ? payload.duration : 0,
+          url: typeof payload.url === "string" ? payload.url : typeof payload.audio_url === "string" ? payload.audio_url : null,
+        };
+      }
+    }
+  } catch {
+    // Not JSON, fall through to text patterns.
+  }
+
+  const voiceMatch = text.match(/^\[?(?:VOICE|AUDIO|VOICE_NOTE):(?:dur=)?(\d+)?(?:,url=(.+))?\]?$/i);
+  if (voiceMatch) {
+    return {
+      duration: voiceMatch[1] ? parseInt(voiceMatch[1], 10) : 0,
+      url: voiceMatch[2] ?? null,
+    };
+  }
+
+  if (/^(voice|audio)(?:\s+message)?$/i.test(text)) {
+    return { duration: 0, url: null };
+  }
+
+  return null;
+}
+
 function parseMessage(text: string):
   | { type: "text"; content: string }
   | { type: "sticker"; emoji: string }
   | { type: "voice"; duration: number; url: string | null }
 {
-  const stickerMatch = text.match(/^\[STICKER:(.+)\]$/);
+  const trimmed = text.trim();
+
+  const stickerMatch = trimmed.match(/^\[STICKER:(.+)\]$/);
   if (stickerMatch) return { type: "sticker", emoji: stickerMatch[1] };
 
-  const voiceMatch = text.match(/^\[VOICE:dur=(\d+)(?:,url=(.+))?\]$/);
-  if (voiceMatch) return { type: "voice", duration: parseInt(voiceMatch[1]), url: voiceMatch[2] ?? null };
+  const voicePayload = parseVoicePayload(trimmed);
+  if (voicePayload) return { type: "voice", duration: voicePayload.duration, url: voicePayload.url };
 
-  return { type: "text", content: text };
+  if (!trimmed) return { type: "voice", duration: 0, url: null };
+
+  return { type: "text", content: trimmed };
 }
 
 export function MessageBubble({ message }: MessageBubbleProps) {

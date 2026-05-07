@@ -201,12 +201,12 @@
 
 /* ── Premium Card Styles ────────────────────────────── */
 .card-premium {
-  @apply bg-white border border-border/60 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_12px_rgba(0,0,0,0.03)];
+  @apply bg-card border border-border/60 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_12px_rgba(0,0,0,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.2),0_8px_24px_rgba(0,0,0,0.35)];
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card-premium:hover {
-  @apply shadow-[0_2px_8px_rgba(0,0,0,0.06),0_8px_24px_rgba(0,0,0,0.06)] border-border;
+  @apply shadow-[0_2px_8px_rgba(0,0,0,0.06),0_8px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.3),0_14px_32px_rgba(0,0,0,0.45)] border-border;
   transform: translateY(-1px);
 }
 
@@ -214,8 +214,8 @@
 .glass {
   backdrop-filter: blur(12px) saturate(1.4);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  background: oklch(1 0 0 / 0.75);
-  border: 1px solid oklch(0.92 0.005 260 / 0.8);
+  background: oklch(from var(--card) l c h / 0.75);
+  border: 1px solid oklch(from var(--border) l c h / 0.85);
 }
 
 /* ── Premium Scrollbar ──────────────────────────────── */

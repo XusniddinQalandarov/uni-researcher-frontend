@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter, usePathname } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/store';
 import { Sidebar } from '@/components/layout/sidebar';
@@ -11,19 +11,19 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const disableAuth = process.env.NEXT_PUBLIC_DISABLE_AUTH !== 'false';
   const router = useRouter();
   const pathname = usePathname();
   const token = useAuthStore((state) => state.token);
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useAuthStore((state) => state.hydrated);
 
   useEffect(() => {
-    setMounted(true);
-    if (!token) {
+    if (!disableAuth && hydrated && !token) {
       router.push('/login');
     }
-  }, [token, router]);
+  }, [disableAuth, hydrated, token, router]);
 
-  if (!mounted || !token) {
+  if (!disableAuth && (!hydrated || !token)) {
     return null;
   }
 
@@ -32,7 +32,7 @@ export default function DashboardLayout({
   const isInbox = pathname.startsWith('/dashboard/inbox/conversations');
 
   return (
-    <div className="flex h-screen overflow-hidden bg-neutral-50">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header />

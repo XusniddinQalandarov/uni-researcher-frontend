@@ -48,14 +48,14 @@ export default function InboxSettingsPage() {
     <div className="max-w-2xl space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Linked Telegram Accounts</h1>
+          <h1 className="text-xl font-semibold">Linked Social Accounts</h1>
           <p className="text-sm text-neutral-500">
-            Messages from linked accounts appear in your unified inbox.
+            Link Telegram and Instagram accounts for your unified inbox workflow.
           </p>
         </div>
         <Button onClick={() => setIsLinkModalOpen(true)}>
           <Phone className="mr-2 h-4 w-4" />
-          Link Account
+          Link Social Account
         </Button>
       </div>
 
@@ -64,7 +64,7 @@ export default function InboxSettingsPage() {
       ) : accounts.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center text-sm text-neutral-400">
-            No linked accounts yet. Click "Link Account" to connect your Telegram.
+            No linked accounts yet. Click Link Social Account to connect Telegram.
           </CardContent>
         </Card>
       ) : (
@@ -74,9 +74,12 @@ export default function InboxSettingsPage() {
               <CardContent className="flex items-center justify-between py-4">
                 <div>
                   <p className="font-medium">{account.account_name || account.phone_number}</p>
-                  <p className="text-sm text-neutral-500">{account.phone_number}</p>
+                  <p className="text-sm text-neutral-500">{account.platform === 'instagram' ? account.phone_number.replace(/^ig:/, 'instagram:') : account.phone_number}</p>
                 </div>
                 <div className="flex items-center gap-3">
+                  <Badge variant="outline" className="capitalize">
+                    {account.platform}
+                  </Badge>
                   <Badge className={STATUS_COLORS[account.status] ?? ""}>
                     {account.status}
                   </Badge>
